@@ -1,23 +1,28 @@
 user_x,user_y=int(input()),int(input())
 class AutoService:
-    def __init__(self, name:str,x: int, y: int, address: str, services: list[str])->None:
+    def __init__(self, name:str,x: int, y: int, address: str, capacity: int, occupancy: int, services: list[str])->None:
         self.name=name
         self.x=x
         self.y=y
+        self.capacity=capacity
         self.address=address
         self.services=services
 
 s1=AutoService(
     name="Motor",
-    x = 150,
-    y = 200,
+    x=150,
+    y=200,
+    capacity=5,
+    occupancy=0,
     address="Leninskiy_Prospect_15",
     services=["Oil_Refresh","Engine_Tuning"]
 )
 s2=AutoService(
     name="ProService",
-    x = 400,
-    y = 100,
+    x=400,
+    y=100,
+    capacity=5,
+    occupancy=0,
     address="ulica_dom",
     services=["Oil_Refresh","Engine_Tuning","Wheels"]
 )
@@ -27,12 +32,21 @@ def distance (user_x,user_y,service: AutoService):
 
 
 def nearest(user_x,user_y):
-    max=10000
+    best_service=None
+    best_distance=10000
     for service in catalog:
-        if distance(user_x,user_y,service)<max:
-            max=distance(user_x,user_y,service)
-            res=service
-    return res.name
+        if service.capacity<=0:
+            continue
+        current_distance=distance(user_x,user_y,service)
+        if current_distance<best_distance:
+                best_distance=current_distance
+                best_service=service
 
+    if best_service==None:
+        return None
+    return best_service.name
 
-print(nearest(user_x,user_y))
+if nearest(user_x,user_y)==None:
+    print('Не нашлось подзодящего сервиса')
+else:
+    print(nearest(user_x,user_y))

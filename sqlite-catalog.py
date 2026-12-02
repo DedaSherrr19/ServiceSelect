@@ -1,0 +1,118 @@
+import sqlite3
+connection=sqlite3.connect('service_requests.sqlite3')
+connection.execute("PRAGMA foreign_keys = ON")
+
+connection.execute("""
+    CREATE TABLE IF NOT EXISTS providers(
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+    )
+    """)
+connection.execute("""
+    CREATE TABLE IF NOT EXISTS workshop_locations(
+        provider_id INTEGER PRIMARY KEY REFERENCES providers(id),
+        address TEXT NOT NULL,
+        x REAL NOT NULL,
+        y REAL NOT NULL,
+        capacity INTEGER NOT NULL CHECK (capacity>=0),
+        occupied INTEGER NOT NULL CHECK (occupied BETWEEN 0 AND capacity)
+    )
+""")
+
+connection.execute("""
+    CREATE TABLE IF NOT EXISTS provider_services(
+    provider_id INTEGER NOT NULL REFERENCES providers(id),
+    service INTEGER NOT NULL,
+    PRIMARY KEY (provider_id,service)
+    )
+    
+""")
+
+
+# connection.execute(
+#     "INSERT OR IGNORE INTO providers (name) VALUES (?)",("АвтоПульс",),
+# )
+#
+# provider_id = connection.execute(
+#     "SELECT id FROM providers WHERE name = ?",
+#     ("АвтоПульс",),
+# ).fetchone()[0]
+
+
+# connection.execute("""
+#     INSERT OR IGNORE INTO workshop_locations
+#         (provider_id, address, x, y, capacity, occupied)
+#     VALUES (?, ?, ?, ?, ?, ?)
+# """, (provider_id, "Моторная улица, 12", 150, 200, 4, 4))
+
+
+# connection.executemany(
+#     "INSERT OR IGNORE INTO provider_services (provider_id, service) VALUES (?, ?)",
+#     [
+#         (provider_id, 5),
+#         (provider_id, 1),
+#         (provider_id, 4),
+#     ],
+# )
+connection.commit()
+
+# cursor=connection.execute("""
+#     SELECT providers.name, workshop_locations.address, workshop_locations.x,workshop_locations.y,
+#         workshop_locations.capacity, workshop_locations.occupied,
+#         workshop_locations.capacity-workshop_locations.occupied AS free_places
+#         FROM providers
+#         JOIN workshop_locations ON workshop_locations.provider_id
+# """)
+workshops_catalog=[
+    ("АвтоПульс","Моторная улица, 12",150,200,4,4,[5,1,4]),
+    ("ProService","Шинный проезд, 7",400,100,3,1,[3]),
+    ("Термомотор","Радиаторная улица, 18",280,320,3,3,[2, 5]),
+    ("Вольт Авто", "Энергетический переулок, 4",510,260,4,2,[1, 4]),
+    ("Дорожный Бокс","Объездная улица, 21",640,410,5,0,[3, 5, 4]),
+]
+
+
+
+for name,address,x,y,capacity,occupance,services in workshops_catalog:
+    connection.execute(
+        "INSERT OR IGNORE INTO providers (name) VALUES (?)",
+        (name,),
+    )
+    provider_id=connection.execute(
+        "SELECT id FROM providers WHERE name=?",
+        (name,),
+    ).fetchone()[0]
+
+    connection.execute(
+        "INSERT OR IGNORE INTO workshop_locations(provider_id,address,x,y,capacity,occupied) VALUES (?,?,?,?,?,?)",
+        (provider_id,address,x,y,capacity,occupance)
+    )
+    service_rows=[]
+    for service in services:
+        service_rows.append((provider_id,service))
+    connection.executemany(
+        "INSERT OR IGNORE INTO provider_services (provider_id,service) VALUES (?,?)",
+        service_rows,
+    )
+connection.commit()
+
+connection.close()
+
+connection=sqlite3.connect("service_requests.sqlite3")
+cursor = connection.execute("""
+    SELECT providers.name, workshop_locations.address,
+           workshop_locations.x, workshop_locations.y,
+           workshop_locations.capacity, workshop_locations.occupied,
+           workshop_locations.capacity - workshop_locations.occupied AS free_places
+    FROM providers
+    JOIN workshop_locations ON workshop_locations.provider_id = providers.id
+""")
+rows=cursor.fetchall()
+required_service=3
+matching_workshop=connection.execute(
+    "SELECT providers.name FROM providers JOIN provider_services ON provider_services.provider_id = providers.id WHERE provider_services.service=?",(required_service,)).fetchall()
+
+connection.close()
+print(matching_workshop)
+
+

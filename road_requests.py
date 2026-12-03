@@ -1,5 +1,6 @@
 user_x,user_y=int(input()),int(input())
 import sqlite3
+from request_storage import save_request
 print('1 проблема с электрикой')
 print('2 перегрев двигателя')
 print('3 проблема с колесом')
@@ -7,7 +8,7 @@ print('4 двигатель не запускается')
 print('5 не знаю в чём проблема')
 required_service=int(input())
 class AutoService:
-    def __init__(self, name:str,x: int, y: int, address: str, capacity: int, occupancy: int, services: list[int])->None:
+    def __init__(self, name:str,x: int, y: int, address: str, capacity: int, occupancy: int, services: list[int], provider_id: int)->None:
         self.name=name
         self.x=x
         self.y=y
@@ -15,6 +16,7 @@ class AutoService:
         self.occupancy=occupancy
         self.address=address
         self.services=services
+        self.provider_id=provider_id
 
 # s1=AutoService(
 #     name="АвтоПульс",
@@ -88,6 +90,7 @@ def load_catalog():
                 capacity=capacity,
                 occupancy=occupied,
                 services=[],
+                provider_id=provider_id,
             )
 
         workshops[provider_id].services.append(service)
@@ -119,7 +122,24 @@ def nearest(user_x,user_y,required_service):
                 best_distance=current_distance
                 best_service=service
     return best_service
+
 best_service=nearest(user_x,user_y,required_service)
 print(best_service.name)
-if best_service.occupancy>=best_service.capacity:
-    print('Сейчас нет свободных мест')
+if best_service is None:
+    provider_id=None
+    reason='Подходящих сервисов нет'
+else:
+    provider_id = best_service.provider_id
+    if best_service.occupancy>=best_service.capacity:
+
+        reason='Свободных мест нет'
+    else:
+        reason='Есть свободные места'
+
+request_id=save_request(user_x,user_y,required_service,provider_id,reason)
+
+print(f'Заявка: {request_id}, Статус: {reason}')
+
+
+
+

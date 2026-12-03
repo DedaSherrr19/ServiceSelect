@@ -28,6 +28,18 @@ connection.execute("""
     
 """)
 
+connection.execute("""
+    CREATE TABLE IF NOT EXISTS road_requests(
+    id INTEGER PRIMARY KEY,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    x REAL NOT NULL,
+    y REAL NOT NULL,
+    service INTEGER NOT NULL,
+    provider_id INTEGER REFERENCES providers(id),
+    reason TEXT NOT NULL
+    )
+""")
+
 
 # connection.execute(
 #     "INSERT OR IGNORE INTO providers (name) VALUES (?)",("АвтоПульс",),

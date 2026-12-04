@@ -36,10 +36,17 @@ connection.execute("""
     y REAL NOT NULL,
     service INTEGER NOT NULL,
     provider_id INTEGER REFERENCES providers(id),
-    reason TEXT NOT NULL
+    reason TEXT NOT NULL,
+    decision INTEGER NOT NULL DEFAULT 0
     )
 """)
-
+columns = connection.execute("PRAGMA table_info(road_requests)").fetchall()
+if not any(column[1]=="decision" for column in columns):
+    connection.execute("""
+        ALTER TABLE road_requests
+        ADD COLUMN decision INTEGER NOT NULL DEFAULT 0
+    """)
+connection.commit()
 
 # connection.execute(
 #     "INSERT OR IGNORE INTO providers (name) VALUES (?)",("АвтоПульс",),

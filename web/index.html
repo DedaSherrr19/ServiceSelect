@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Подбор автосервиса</title>
+    <style>
+    #map{display:block;width:100%;max-width:760px;height:auto;}
+</style>
+</head>
+<body>
+  <main>
+    <h1>Подбор автосервиса</h1>
+    <img id="map" src="moscow.svg" alt="Карта Москвы">
+    <label for="problem">Что случилось?</label>
+    <select id="problem" name="service">
+    <option value="1">Проблема с электрикой</option>
+      <option value="2">Перегрев двигателя</option>
+      <option value="3">Проблема с колесом</option>
+      <option value="4">Двигатель не запускается</option>
+      <option value="5" selected>Не знаю, в чём проблема</option>
+    </select>
+
+    <button id="submit" type="button">Отправить</button>
+    <p id="result" role="status"></p>
+
+    <script src="web_logics.js"></script>
+
+  </main>
+</body>
+</html>

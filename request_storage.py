@@ -10,3 +10,7 @@ def save_request(user_x,user_y,required_service,provider_id,reason):
         return cursor.lastrowid
     finally:
         connection.close()
+
+# def decide_request(request_id,decision):
+#     if request_id not in ('approved','rejected'):
+#         return('')

@@ -20,21 +20,38 @@ for column,width in zip(columns,widths):
     request_table.column(column,width=width)
 request_table.pack(fill="both", expand=True)
 
-connection=sqlite3.connect("service_requests.sqlite3")
-rows=connection.execute("""
-    SELECT r.id, r.created_at, r.x, r.y, r.service, p.name, r.decision
-    FROM road_requests AS r
-    LEFT JOIN providers AS p ON p.id=r.provider_id
-    ORDER BY r.id DESC
-""").fetchall()
-connection.close()
+# connection=sqlite3.connect("service_requests.sqlite3")
+# rows=connection.execute("""
+#     SELECT r.id, r.created_at, r.x, r.y, r.service, p.name, r.decision
+#     FROM road_requests AS r
+#     LEFT JOIN providers AS p ON p.id=r.provider_id
+#     ORDER BY r.id DESC
+# """).fetchall()
+# connection.close()
 
 services={1:"Автоэлектрика",2:"Система охлаждения",3:"Шиномонтаж",4:"Система запуска",5:"Общая диагностика",}
 decisions = {0:"Ожидает решения",1:"Одобрена",2:"Отклонена",}
-for request_id,created_at,x,y,service,workshop,decision in rows:
-    request_table.insert(
-        '','end',iid=str(request_id),values=(request_id,created_at,(x,y),services[service],workshop or '-',decisions[decision],)
-    )
+def refresh_requests():
+    connection = sqlite3.connect("service_requests.sqlite3")
+    rows = connection.execute("""
+        SELECT r.id, r.created_at,r.x,r.y,r.service, p.name, r.decision
+        FROM road_requests AS r
+        LEFT JOIN providers AS p ON p.id = r.provider_id
+        ORDER BY r.id
+    """).fetchall()
+    connection.close()
+
+    for request_id, created_at,x,y,service,workshop,decision in rows:
+        row_id=str(request_id)
+        values=(request_id,created_at,(x,y),services[service],workshop or "—",decisions[decision],)
+
+        if request_table.exists(row_id):
+            request_table.item(row_id,values=values)
+        else:
+            request_table.insert("",0,iid=row_id,values=values)
+
+    window.after(1000,refresh_requests)
+
 
 
 workshop_columns=('Автосервис','Адрес','Всего мест','Занято','Свободно')
@@ -194,4 +211,7 @@ ttk.Button(
     command=reject_request,
 ).pack(anchor="w",pady=5)
 
+
+
+refresh_requests()
 window.mainloop()

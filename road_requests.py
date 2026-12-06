@@ -1,12 +1,13 @@
-user_x,user_y=int(input()),int(input())
+
+# user_x,user_y=int(input()),int(input())
 import sqlite3
 from request_storage import save_request
-print('1 проблема с электрикой')
-print('2 перегрев двигателя')
-print('3 проблема с колесом')
-print('4 двигатель не запускается')
-print('5 не знаю в чём проблема')
-required_service=int(input())
+# print('1 проблема с электрикой')
+# print('2 перегрев двигателя')
+# print('3 проблема с колесом')
+# print('4 двигатель не запускается')
+# print('5 не знаю в чём проблема')
+# required_service=int(input())
 class AutoService:
     def __init__(self, name:str,x: int, y: int, address: str, capacity: int, occupancy: int, services: list[int], provider_id: int)->None:
         self.name=name
@@ -98,14 +99,15 @@ def load_catalog():
     return list(workshops.values())
 
 
-catalog = load_catalog()
+
 
 def distance (user_x,user_y,service: AutoService):
     return(((service.x-user_x)**2+(service.y-user_y)**2)**0.5)
 
 
 def nearest(user_x,user_y,required_service):
-    best_service=None
+    catalog = load_catalog()
+    best_service = None
     best_distance=10000
     for service in catalog:
         #if service.capacity<=0:
@@ -123,22 +125,22 @@ def nearest(user_x,user_y,required_service):
                 best_service=service
     return best_service
 
-best_service=nearest(user_x,user_y,required_service)
-print(best_service.name)
-if best_service is None:
-    provider_id=None
-    reason='Подходящих сервисов нет'
-else:
-    provider_id = best_service.provider_id
-    if best_service.occupancy>=best_service.capacity:
-
-        reason='Свободных мест нет'
-    else:
-        reason='Есть свободные места'
-
-request_id=save_request(user_x,user_y,required_service,provider_id,reason)
-
-print(f'Заявка: {request_id}, Статус: {reason}')
+# best_service=nearest(user_x,user_y,required_service)
+# print(best_service.name)
+# if best_service is None:
+#     provider_id=None
+#     reason='Подходящих сервисов нет'
+# else:
+#     provider_id = best_service.provider_id
+#     if best_service.occupancy>=best_service.capacity:
+#
+#         reason='Свободных мест нет'
+#     else:
+#         reason='Есть свободные места'
+#
+# request_id=save_request(user_x,user_y,required_service,provider_id,reason)
+#
+# print(f'Заявка: {request_id}, Статус: {reason}')
 
 
 

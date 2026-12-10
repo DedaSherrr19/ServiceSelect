@@ -1,7 +1,10 @@
 import sqlite3
+from pathlib import Path
+
+database_path=Path(__file__).resolve().with_name('service_requests.sqlite3')
 
 def save_request(user_x,user_y,required_service,provider_id,reason):
-    connection=sqlite3.connect('service_requests.sqlite3')
+    connection=sqlite3.connect(database_path)
     try:
         connection.execute('PRAGMA foreign_keys=ON')
         cursor=connection.execute(

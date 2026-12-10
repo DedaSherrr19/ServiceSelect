@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import ttk
 import sqlite3
+from request_storage import database_path
 window=tk.Tk()
 window.title("Журнал")
 window.geometry("900x600")
@@ -32,7 +33,7 @@ request_table.pack(fill="both", expand=True)
 services={1:"Автоэлектрика",2:"Система охлаждения",3:"Шиномонтаж",4:"Система запуска",5:"Общая диагностика",}
 decisions = {0:"Ожидает решения",1:"Одобрена",2:"Отклонена",}
 def refresh_requests():
-    connection = sqlite3.connect("service_requests.sqlite3")
+    connection=sqlite3.connect(database_path)
     rows = connection.execute("""
         SELECT r.id, r.created_at,r.x,r.y,r.service, p.name, r.decision
         FROM road_requests AS r
@@ -64,7 +65,7 @@ for column, width in zip(workshop_columns,workshop_widths):
 
 workshop_table.pack(fill="both",expand=True)
 
-connection=sqlite3.connect("service_requests.sqlite3")
+connection=sqlite3.connect(database_path)
 workshop_rows=connection.execute("""
     SELECT p.id,p.name,loc.address,loc.capacity,loc.occupied,
            loc.capacity-loc.occupied AS free_places
@@ -85,10 +86,12 @@ for provider_id, name, address, capacity, occupied, free_places in workshop_rows
 
 def release_place():
     selected=workshop_table.selection()
-
+    if not selected:
+        workshop_message.config(text='Сначала выбери автосервис.')
+        return
     provider_id=selected[0]
 
-    connection=sqlite3.connect("service_requests.sqlite3")
+    connection=sqlite3.connect(database_path)
     cursor=connection.execute("""
         UPDATE workshop_locations
         SET occupied=occupied-1
@@ -128,15 +131,25 @@ workshop_message.pack(anchor="w")
 
 def approve_request():
     selected=request_table.selection()
-
+    if not selected:
+        request_message.config(text='Сначала выбери заявку.')
+        return
     request_id=selected[0]
 
-    connection=sqlite3.connect("service_requests.sqlite3")
+    connection=sqlite3.connect(database_path)
     request=connection.execute(
         "SELECT provider_id FROM road_requests WHERE id = ? AND decision = 0",
         (request_id,),
     ).fetchone()
-    provider_id = request[0]
+    if request is None:
+        connection.close()
+        request_message.config(text='По этой заявке уже принято решение или она не найдена.')
+        return
+    provider_id=request[0]
+    if provider_id is None:
+        connection.close()
+        request_message.config(text='У заявки нет рекомендованного автосервиса.')
+        return
     cursor=connection.execute("""
         UPDATE workshop_locations
         SET occupied = occupied + 1
@@ -150,10 +163,15 @@ def approve_request():
         )
         return
 
-    connection.execute(
-        "UPDATE road_requests SET decision=1 WHERE id=?",
+    decision_update=connection.execute(
+        'UPDATE road_requests SET decision=1 WHERE id=? AND decision=0',
         (request_id,),
     )
+    if decision_update.rowcount==0:
+        connection.rollback()
+        connection.close()
+        request_message.config(text='По этой заявке уже принято решение.')
+        return
 
     occupied, free_places=connection.execute("""
         SELECT occupied,capacity-occupied
@@ -189,7 +207,7 @@ def reject_request():
 
     request_id=selected[0]
 
-    connection=sqlite3.connect("service_requests.sqlite3")
+    connection=sqlite3.connect(database_path)
     cursor=connection.execute("""
         UPDATE road_requests
         SET decision=2

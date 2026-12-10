@@ -1,7 +1,7 @@
 
 # user_x,user_y=int(input()),int(input())
 import sqlite3
-from request_storage import save_request
+from request_storage import database_path
 # print('1 проблема с электрикой')
 # print('2 перегрев двигателя')
 # print('3 проблема с колесом')
@@ -67,7 +67,7 @@ class AutoService:
 # catalog=[s1,s2,s3,s4,s5]
 
 def load_catalog():
-    connection = sqlite3.connect("service_requests.sqlite3")
+    connection=sqlite3.connect(database_path)
     try:
         rows = connection.execute("""
             SELECT p.id, p.name, loc.x, loc.y, loc.address,

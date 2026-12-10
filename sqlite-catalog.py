@@ -1,6 +1,8 @@
 import sqlite3
-connection=sqlite3.connect('service_requests.sqlite3')
-connection.execute("PRAGMA foreign_keys = ON")
+from request_storage import database_path
+
+connection=sqlite3.connect(database_path)
+connection.execute("PRAGMA foreign_keys=ON")
 
 connection.execute("""
     CREATE TABLE IF NOT EXISTS providers(
@@ -83,16 +85,16 @@ connection.commit()
 #         JOIN workshop_locations ON workshop_locations.provider_id
 # """)
 workshops_catalog=[
-    ("АвтоПульс","Моторная улица, 12",150,200,4,4,[5,1,4]),
-    ("ProService","Шинный проезд, 7",400,100,3,1,[3]),
-    ("Термомотор","Радиаторная улица, 18",280,320,3,3,[2, 5]),
-    ("Вольт Авто", "Энергетический переулок, 4",510,260,4,2,[1, 4]),
-    ("Дорожный Бокс","Объездная улица, 21",640,410,5,0,[3, 5, 4]),
+    ("АвтоПульс","Моторная улица,12","Уфа,улица Аксакова",763.3,436.3,4,4,[5, 1, 4]),
+    ("ProService","Шинный проезд,7","Уфа, проспект Октября",1668.2,102.7, 3, 1, [3]),
+    ("Термомотор","Радиаторная улица,18","Уфа,улицаМенделеева",2178.5,443.9,3,3,[2, 5]),
+    ("Вольт Авто","Энергетический переулок,4","Уфа,Айская улица",1405.6,547.1,4,2,[1, 4]),
+    ("Дорожный Бокс","Объездная улица,21","Уфа,улица Заки Валиди",835.2,913.7,5,0,[3, 5, 4]),
 ]
 
 
 
-for name,address,x,y,capacity,occupance,services in workshops_catalog:
+for name,old_address,address,x,y,capacity,occupance,services in workshops_catalog:
     connection.execute(
         "INSERT OR IGNORE INTO providers (name) VALUES (?)",
         (name,),
@@ -102,10 +104,15 @@ for name,address,x,y,capacity,occupance,services in workshops_catalog:
         (name,),
     ).fetchone()[0]
 
-    connection.execute(
-        "INSERT OR IGNORE INTO workshop_locations(provider_id,address,x,y,capacity,occupied) VALUES (?,?,?,?,?,?)",
-        (provider_id,address,x,y,capacity,occupance)
-    )
+    connection.execute("""
+        INSERT INTO workshop_locations (provider_id, address,x,y,capacity,occupied)
+        VALUES (?,?,?,?,?,?)
+        ON CONFLICT(provider_id) DO UPDATE SET
+            address=excluded.address,
+            x=excluded.x,
+            y=excluded.y
+        WHERE workshop_locations.address=?
+    """, (provider_id,address,x,y,capacity,occupance,old_address))
     service_rows=[]
     for service in services:
         service_rows.append((provider_id,service))
@@ -117,14 +124,14 @@ connection.commit()
 
 connection.close()
 
-connection=sqlite3.connect("service_requests.sqlite3")
+connection=sqlite3.connect(database_path)
 cursor = connection.execute("""
-    SELECT providers.name, workshop_locations.address,
-           workshop_locations.x, workshop_locations.y,
-           workshop_locations.capacity, workshop_locations.occupied,
-           workshop_locations.capacity - workshop_locations.occupied AS free_places
+    SELECT providers.name,workshop_locations.address,
+           workshop_locations.x,workshop_locations.y,
+           workshop_locations.capacity,workshop_locations.occupied,
+           workshop_locations.capacity-workshop_locations.occupied AS free_places
     FROM providers
-    JOIN workshop_locations ON workshop_locations.provider_id = providers.id
+    JOIN workshop_locations ON workshop_locations.provider_id=providers.id
 """)
 rows=cursor.fetchall()
 required_service=3

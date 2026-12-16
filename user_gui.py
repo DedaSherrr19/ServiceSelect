@@ -36,8 +36,13 @@ problem_box.pack(fill="x",pady=6)
 problem_box.current(4)
 
 def send_request():
-    x=float(x_entry.get())
-    y=float(y_entry.get())
+    try:
+        x = float(x_entry.get())
+        y = float(y_entry.get())
+    except ValueError:
+        result_label.config(text="Введите корректные координаты!")
+        return
+
     service=problem_box.current() + 1
     workshop=nearest(x, y, service)
 
@@ -52,7 +57,11 @@ def send_request():
             reason="Свободных мест нет"
 
     request_id=save_request(x, y, service, provider_id, reason)
-    name=workshop.name if workshop is not None else "—"
+    
+    if workshop is not None:
+        name = workshop.name
+    else:
+        name = "—"
     result_label.config(text=f"Заявка №{request_id}\n{name}\n{reason}")
 
 

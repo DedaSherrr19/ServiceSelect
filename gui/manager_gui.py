@@ -1,7 +1,9 @@
 import tkinter as tk
 from tkinter import ttk
 import sqlite3
-from request_storage import database_path
+
+from algoritms.request_storage import database_path
+
 window=tk.Tk()
 window.title("Журнал")
 window.geometry("900x600")
@@ -16,19 +18,12 @@ columns=('№','Время','Координаты','Услуга','Автосе�
 request_table=ttk.Treeview(request_tab,columns=columns,show='headings')
 widths=(50,160,110,150,150,145)
 
+
 for column,width in zip(columns,widths):
     request_table.heading(column,text=column)
     request_table.column(column,width=width)
 request_table.pack(fill="both", expand=True)
 
-# connection=sqlite3.connect("service_requests.sqlite3")
-# rows=connection.execute("""
-#     SELECT r.id, r.created_at, r.x, r.y, r.service, p.name, r.decision
-#     FROM road_requests AS r
-#     LEFT JOIN providers AS p ON p.id=r.provider_id
-#     ORDER BY r.id DESC
-# """).fetchall()
-# connection.close()
 
 services={1:"Автоэлектрика",2:"Система охлаждения",3:"Шиномонтаж",4:"Система запуска",5:"Общая диагностика",}
 decisions = {0:"Ожидает решения",1:"Одобрена",2:"Отклонена",}
@@ -39,7 +34,7 @@ def refresh_requests():
         FROM road_requests AS r
         LEFT JOIN providers AS p ON p.id = r.provider_id
         ORDER BY r.id
-    """).fetchall()
+""").fetchall()
     connection.close()
 
     for request_id, created_at,x,y,service,workshop,decision in rows:
@@ -103,7 +98,7 @@ def release_place():
         workshop_message.config(text="Занятых мест уже нет.")
         return
 
-    occupied, free_places = connection.execute("""
+    occupied,free_places=connection.execute("""
         SELECT occupied,capacity-occupied
         FROM workshop_locations
         WHERE provider_id=?
@@ -132,34 +127,26 @@ workshop_message.pack(anchor="w")
 def approve_request():
     selected=request_table.selection()
     if not selected:
-        request_message.config(text='Сначала выбери заявку.')
+        request_message.config(text='Сначала выбери заявку')
         return
     request_id=selected[0]
 
     connection=sqlite3.connect(database_path)
     request=connection.execute(
-        "SELECT provider_id FROM road_requests WHERE id = ? AND decision = 0",
+        "SELECT provider_id FROM road_requests WHERE id=? AND decision=0",
         (request_id,),
     ).fetchone()
-    if request is None:
-        connection.close()
-        request_message.config(text='По этой заявке уже принято решение или она не найдена.')
-        return
     provider_id=request[0]
-    if provider_id is None:
-        connection.close()
-        request_message.config(text='У заявки нет рекомендованного автосервиса.')
-        return
     cursor=connection.execute("""
         UPDATE workshop_locations
-        SET occupied = occupied + 1
-        WHERE provider_id = ? AND occupied < capacity
+        SET occupied=occupied+1
+        WHERE provider_id=? AND occupied<capacity
     """, (provider_id,))
 
     if cursor.rowcount==0:
         connection.close()
         request_message.config(
-            text="Свободных мест нет. Заявка остаётся в ожидании."
+            text="Свободных мест нет, заявка остаётся в ожидании"
         )
         return
 
@@ -170,7 +157,7 @@ def approve_request():
     if decision_update.rowcount==0:
         connection.rollback()
         connection.close()
-        request_message.config(text='По этой заявке уже принято решение.')
+        request_message.config(text='По этой заявке уже принято решение')
         return
 
     occupied, free_places=connection.execute("""
@@ -185,7 +172,7 @@ def approve_request():
     request_table.set(request_id,"Статус","Одобрена")
     workshop_table.set(str(provider_id),"Занято",occupied)
     workshop_table.set(str(provider_id),"Свободно",free_places)
-    request_message.config(text="Заявка одобрена.")
+    request_message.config(text="Заявка одобрена")
 
 
 ttk.Button(
